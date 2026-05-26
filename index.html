@@ -435,6 +435,25 @@
 <script>
 const STORAGE_KEY = 'taxi_records';
 const BADGE = { Uber:'b-uber', '呼叫小黃':'b-call', '路邊招手':'b-street', '火車站排班':'b-station' };
+const SHEET_API = 'https://script.google.com/macros/s/AKfycbzYpWZdFRDUI7EoYl-aI0WHY4NYg8Fnuy7tMHZc4Wtsz6JNgZ0kpUhIHkittKVn9dQK/exec';
+
+function sendToSheet(record) {
+  const now = new Date();
+  const date = now.getFullYear() + '/' + (now.getMonth()+1) + '/' + now.getDate();
+  fetch(SHEET_API, {
+    method: 'POST',
+    mode: 'no-cors',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      date: date,
+      time: record.time,
+      platform: record.platform,
+      pay: record.pay,
+      display: record.display,
+      actual: record.actual
+    })
+  }).catch(() => {});
+}
 
 let records = loadRecords();
 let nextId = records.length ? Math.max(...records.map(r=>r.id)) + 1 : 1;
@@ -596,6 +615,7 @@ function addRecord() {
     dateKey: todayKey()
   });
   saveRecords();
+  sendToSheet(records[records.length - 1]);
   document.getElementById('inDisplay').value = '';
   document.getElementById('inActual').value = '';
   document.getElementById('diffPreview').textContent = '-';
