@@ -1,4 +1,4 @@
-const CACHE_NAME = 'taxi-income-v1';
+const CACHE_NAME = 'taxi-income-v2';
 const ASSETS = [
   '/taxi-driver/',
   '/taxi-driver/index.html',
