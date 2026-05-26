@@ -1,8 +1,8 @@
 const CACHE_NAME = 'taxi-income-v1';
 const ASSETS = [
-  '/',
-  '/index.html',
-  '/manifest.json'
+  '/taxi-driver/',
+  '/taxi-driver/index.html',
+  '/taxi-driver/manifest.json'
 ];
 
 self.addEventListener('install', e => {

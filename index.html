@@ -661,7 +661,7 @@ function prevMonth() { viewMonth--; if(viewMonth<0){viewMonth=11;viewYear--;} re
 function nextMonth() { viewMonth++; if(viewMonth>11){viewMonth=0;viewYear++;} renderCalendar(); }
 
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('/sw.js').catch(()=>{});
+  navigator.serviceWorker.register('/taxi-driver/sw.js').catch(()=>{});
 }
 
 updateAddSummary();
