@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#1a1a2e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="收入紀錄">
+<link rel="manifest" href="manifest.json">
+<title>司機收入紀錄</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: -apple-system, "Helvetica Neue", "PingFang TC", sans-serif;
+    background: #f2f2f7;
+    color: #1c1c1e;
+    min-height: 100vh;
+    max-width: 430px;
+    margin: 0 auto;
+  }
+
+  .topbar {
+    background: #1a1a2e;
+    padding: 52px 16px 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  .topbar-title { color: #fff; font-size: 20px; font-weight: 600; }
+  .topbar-date { color: rgba(255,255,255,0.65); font-size: 13px; }
+
+  .tab-bar {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    background: #1a1a2e;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+    position: sticky;
+    top: 82px;
+    z-index: 10;
+  }
+  .tab {
+    padding: 12px 0;
+    text-align: center;
+    font-size: 14px;
+    color: rgba(255,255,255,0.5);
+    cursor: pointer;
+    border-bottom: 2.5px solid transparent;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .tab.active { color: #fff; border-bottom-color: #fff; }
+  .tab-icon { font-size: 16px; }
+
+  .page { display: none; padding-bottom: 32px; }
+  .page.active { display: block; }
+
+  .summary-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    padding: 16px 16px 0;
+  }
+  .sc {
+    background: #fff;
+    border-radius: 14px;
+    padding: 14px 16px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  }
+  .sc-label { font-size: 12px; color: #8e8e93; margin-bottom: 4px; }
+  .sc-val { font-size: 24px; font-weight: 600; }
+  .sc-val.green { color: #34c759; }
+  .sc-val.red { color: #ff3b30; }
+
+  .stitle {
+    font-size: 13px;
+    font-weight: 600;
+    color: #8e8e93;
+    padding: 20px 16px 8px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .platform-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    padding: 0 16px;
+  }
+  .pb {
+    padding: 12px 8px;
+    border-radius: 12px;
+    border: 1.5px solid #e5e5ea;
+    font-size: 14px;
+    text-align: center;
+    cursor: pointer;
+    background: #fff;
+    color: #8e8e93;
+    font-weight: 500;
+    transition: all 0.15s;
+    user-select: none;
+  }
+  .pb.active { background: #1a1a2e; color: #fff; border-color: #1a1a2e; }
+
+  .pay-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    padding: 0 16px;
+  }
+  .pay-btn {
+    padding: 12px 8px;
+    border-radius: 12px;
+    border: 1.5px solid #e5e5ea;
+    font-size: 14px;
+    text-align: center;
+    cursor: pointer;
+    background: #fff;
+    color: #8e8e93;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: all 0.15s;
+    user-select: none;
+  }
+  .pay-btn.active-cash { background: #e8f8ef; color: #1a7a3e; border-color: #34c759; }
+  .pay-btn.active-card { background: #e8f0fb; color: #1a4eb5; border-color: #007aff; }
+
+  .add-form {
+    margin: 0 16px 8px;
+    background: #fff;
+    border-radius: 16px;
+    padding: 16px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  }
+  .input-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+  .ig label { display: block; font-size: 12px; color: #8e8e93; margin-bottom: 6px; font-weight: 500; }
+  .ig input {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1.5px solid #e5e5ea;
+    font-size: 16px;
+    background: #f2f2f7;
+    color: #1c1c1e;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .ig input:focus { border-color: #1a1a2e; background: #fff; }
+
+  .diff-row {
+    background: #f2f2f7;
+    border-radius: 10px;
+    padding: 10px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+  .diff-label { font-size: 13px; color: #8e8e93; }
+  .diff-val { font-size: 16px; font-weight: 600; }
+
+  .add-btn {
+    width: 100%;
+    padding: 14px;
+    background: #1a1a2e;
+    color: #fff;
+    border: none;
+    border-radius: 12px;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.15s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .add-btn:active { opacity: 0.8; }
+
+  .cal-wrap { padding: 0 16px 8px; }
+  .cal-nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+  .cal-nav-btn {
+    background: #fff;
+    border: 1.5px solid #e5e5ea;
+    border-radius: 10px;
+    padding: 6px 14px;
+    font-size: 18px;
+    cursor: pointer;
+    color: #1a1a2e;
+    line-height: 1;
+  }
+  .cal-month-label { font-size: 17px; font-weight: 600; color: #1c1c1e; }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+  .cal-hd { font-size: 12px; color: #8e8e93; text-align: center; padding: 4px 0; font-weight: 500; }
+  .cal-day {
+    font-size: 13px;
+    text-align: center;
+    padding: 6px 2px;
+    border-radius: 8px;
+    cursor: pointer;
+    color: #1c1c1e;
+    position: relative;
+    transition: background 0.1s;
+  }
+  .cal-day:active { background: #e5e5ea; }
+  .cal-day.today { background: #1a1a2e; color: #fff; font-weight: 600; }
+  .cal-day.has-data::after {
+    content: '';
+    display: block;
+    width: 4px;
+    height: 4px;
+    background: #34c759;
+    border-radius: 50%;
+    margin: 2px auto 0;
+  }
+  .cal-day.today.has-data::after { background: rgba(255,255,255,0.7); }
+  .cal-day.selected { outline: 2px solid #1a1a2e; outline-offset: -2px; }
+  .cal-day.today.selected { outline: none; }
+  .cal-day.other { color: #c7c7cc; }
+
+  .records-list { padding: 0 16px 16px; }
+  .rc {
+    background: #fff;
+    border-radius: 16px;
+    padding: 14px 16px;
+    margin-bottom: 10px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  }
+  .rc-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  .rc-badges { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .rc-actions { display: flex; gap: 6px; }
+  .rc-btn {
+    background: #f2f2f7;
+    border: none;
+    border-radius: 8px;
+    padding: 5px 10px;
+    font-size: 12px;
+    cursor: pointer;
+    color: #8e8e93;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 3px;
+  }
+  .rc-btn.del { background: #fff0f0; color: #ff3b30; }
+  .rc-amounts {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 4px;
+    background: #f2f2f7;
+    border-radius: 10px;
+    padding: 10px;
+  }
+  .ai { text-align: center; }
+  .ai-label { font-size: 11px; color: #8e8e93; margin-bottom: 3px; }
+  .ai-val { font-size: 14px; font-weight: 600; color: #1c1c1e; }
+  .ai-val.neg { color: #ff3b30; }
+  .ai-val.pos { color: #34c759; }
+
+  .badge {
+    display: inline-block;
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-weight: 500;
+  }
+  .b-uber { background: #e8f8ef; color: #1a7a3e; }
+  .b-call { background: #e8f0fb; color: #1a4eb5; }
+  .b-street { background: #fff4e0; color: #8a5500; }
+  .b-station { background: #f0eeff; color: #4a1db5; }
+  .b-cash { background: #e8f8ef; color: #1a7a3e; }
+  .b-card { background: #e8f0fb; color: #1a4eb5; }
+
+  .rc-time { font-size: 12px; color: #8e8e93; }
+
+  .edit-form {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid #f2f2f7;
+    display: none;
+  }
+  .edit-form.open { display: block; }
+  .edit-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+  .edit-pay { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+  .save-btn {
+    width: 100%;
+    padding: 11px;
+    background: #34c759;
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .empty {
+    text-align: center;
+    padding: 40px 20px;
+    color: #8e8e93;
+    font-size: 15px;
+  }
+  .empty-icon { font-size: 40px; margin-bottom: 10px; }
+
+  .toast {
+    position: fixed;
+    bottom: 32px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(28,28,30,0.9);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 500;
+    padding: 10px 20px;
+    border-radius: 20px;
+    opacity: 0;
+    transition: opacity 0.25s;
+    pointer-events: none;
+    white-space: nowrap;
+    z-index: 100;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <span class="topbar-title">🚖 收入紀錄</span>
+  <span class="topbar-date" id="todayLabel"></span>
+</div>
+
+<div class="tab-bar">
+  <div class="tab active" id="tab-add" onclick="switchTab('add')">
+    <span class="tab-icon">＋</span> 新增紀錄
+  </div>
+  <div class="tab" id="tab-history" onclick="switchTab('history')">
+    <span class="tab-icon">📅</span> 查看紀錄
+  </div>
+</div>
+
+<div class="page active" id="page-add">
+  <div class="summary-row">
+    <div class="sc">
+      <div class="sc-label">今日實收</div>
+      <div class="sc-val green" id="totalActual">$0</div>
+    </div>
+    <div class="sc">
+      <div class="sc-label">今日差額</div>
+      <div class="sc-val red" id="totalDiff">$0</div>
+    </div>
+  </div>
+
+  <div class="stitle">接單平台</div>
+  <div class="platform-grid" id="platformBtns">
+    <div class="pb active" data-p="Uber">Uber</div>
+    <div class="pb" data-p="呼叫小黃">呼叫小黃</div>
+    <div class="pb" data-p="路邊招手">路邊招手</div>
+    <div class="pb" data-p="火車站排班">火車站排班</div>
+  </div>
+
+  <div class="stitle">付款方式</div>
+  <div class="pay-row" id="payBtns">
+    <div class="pay-btn active-cash" data-pay="付現">💵 付現</div>
+    <div class="pay-btn" data-pay="刷卡">💳 刷卡</div>
+  </div>
+
+  <div class="stitle">輸入金額</div>
+  <div class="add-form">
+    <div class="input-row">
+      <div class="ig">
+        <label>平台顯示金額</label>
+        <input type="number" id="inDisplay" placeholder="0" min="0" inputmode="numeric">
+      </div>
+      <div class="ig">
+        <label>實際收到金額</label>
+        <input type="number" id="inActual" placeholder="0" min="0" inputmode="numeric">
+      </div>
+    </div>
+    <div class="diff-row">
+      <span class="diff-label">💰 差額（平台費）</span>
+      <span class="diff-val" id="diffPreview" style="color:#8e8e93;">-</span>
+    </div>
+    <button class="add-btn" onclick="addRecord()">＋ 新增這筆</button>
+  </div>
+</div>
+
+<div class="page" id="page-history">
+  <div class="stitle">選擇日期</div>
+  <div class="cal-wrap">
+    <div class="cal-nav">
+      <button class="cal-nav-btn" onclick="prevMonth()">‹</button>
+      <span class="cal-month-label" id="calMonthLabel"></span>
+      <button class="cal-nav-btn" onclick="nextMonth()">›</button>
+    </div>
+    <div class="cal-grid" id="calGrid"></div>
+  </div>
+
+  <div class="summary-row" style="margin-bottom:8px;">
+    <div class="sc">
+      <div class="sc-label" id="selDateLabel">所選日期實收</div>
+      <div class="sc-val green" id="selActual">$0</div>
+    </div>
+    <div class="sc">
+      <div class="sc-label">平台差額</div>
+      <div class="sc-val red" id="selDiff">$0</div>
+    </div>
+  </div>
+
+  <div class="stitle" id="historyTitle">紀錄（0 筆）</div>
+  <div class="records-list" id="historyList"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const STORAGE_KEY = 'taxi_records';
+const BADGE = { Uber:'b-uber', '呼叫小黃':'b-call', '路邊招手':'b-street', '火車站排班':'b-station' };
+
+let records = loadRecords();
+let nextId = records.length ? Math.max(...records.map(r=>r.id)) + 1 : 1;
+let selPlatform = 'Uber';
+let selPay = '付現';
+let selDate = new Date(); selDate.setHours(0,0,0,0);
+let viewYear = selDate.getFullYear();
+let viewMonth = selDate.getMonth();
+
+function loadRecords() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; }
+  catch { return []; }
+}
+function saveRecords() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+}
+
+function todayKey() {
+  const d = new Date();
+  return d.getFullYear() + '-' + (d.getMonth()+1) + '-' + d.getDate();
+}
+function dateKey(d) {
+  return d.getFullYear() + '-' + (d.getMonth()+1) + '-' + d.getDate();
+}
+function formatDate(d) {
+  return d.getFullYear() + '年' + (d.getMonth()+1) + '月' + d.getDate() + '日';
+}
+function getByKey(k) { return records.filter(r => r.dateKey === k); }
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 1800);
+}
+
+function switchTab(t) {
+  document.getElementById('tab-add').classList.toggle('active', t==='add');
+  document.getElementById('tab-history').classList.toggle('active', t==='history');
+  document.getElementById('page-add').classList.toggle('active', t==='add');
+  document.getElementById('page-history').classList.toggle('active', t==='history');
+  if (t === 'history') { renderCalendar(); renderHistory(); }
+}
+
+function updateAddSummary() {
+  const recs = getByKey(todayKey());
+  const a = recs.reduce((s,r) => s+r.actual, 0);
+  const diff = recs.reduce((s,r) => s+(r.actual-r.display), 0);
+  document.getElementById('totalActual').textContent = '$' + a.toLocaleString();
+  document.getElementById('totalDiff').textContent = (diff<=0?'-$':'+$') + Math.abs(diff).toLocaleString();
+  document.getElementById('todayLabel').textContent = formatDate(new Date());
+}
+
+function renderHistory() {
+  const key = dateKey(selDate);
+  const recs = getByKey(key);
+  const a = recs.reduce((s,r) => s+r.actual, 0);
+  const diff = recs.reduce((s,r) => s+(r.actual-r.display), 0);
+  document.getElementById('selDateLabel').textContent = formatDate(selDate) + ' 實收';
+  document.getElementById('selActual').textContent = '$' + a.toLocaleString();
+  document.getElementById('selDiff').textContent = (diff<=0?'-$':'+$') + Math.abs(diff).toLocaleString();
+  document.getElementById('historyTitle').textContent = formatDate(selDate) + ' 紀錄（' + recs.length + ' 筆）';
+  renderList('historyList', recs);
+}
+
+function renderList(cid, recs) {
+  const list = document.getElementById(cid);
+  if (recs.length === 0) {
+    list.innerHTML = '<div class="empty"><div class="empty-icon">📭</div>這天還沒有紀錄</div>';
+    return;
+  }
+  list.innerHTML = '';
+  recs.forEach(r => {
+    const diff = r.actual - r.display;
+    const payBadge = r.pay === '付現' ? 'b-cash' : 'b-card';
+    const payEmoji = r.pay === '付現' ? '💵' : '💳';
+    const el = document.createElement('div');
+    el.className = 'rc';
+    el.innerHTML = `
+      <div class="rc-top">
+        <div class="rc-badges">
+          <span class="badge ${BADGE[r.platform]||'b-uber'}">${r.platform}</span>
+          <span class="badge ${payBadge}">${payEmoji} ${r.pay}</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="rc-time">🕐 ${r.time}</span>
+          <div class="rc-actions">
+            <button class="rc-btn" onclick="toggleEdit(${r.id})">✏️ 編輯</button>
+            <button class="rc-btn del" onclick="deleteRecord(${r.id})">🗑️ 刪除</button>
+          </div>
+        </div>
+      </div>
+      <div class="rc-amounts">
+        <div class="ai"><div class="ai-label">平台顯示</div><div class="ai-val">$${r.display.toLocaleString()}</div></div>
+        <div class="ai"><div class="ai-label">實際收到</div><div class="ai-val">$${r.actual.toLocaleString()}</div></div>
+        <div class="ai"><div class="ai-label">差額</div><div class="ai-val ${diff<0?'neg':'pos'}">${(diff<=0?'-$':'+$')+Math.abs(diff).toLocaleString()}</div></div>
+      </div>
+      <div class="edit-form" id="edit-${r.id}">
+        <div class="edit-row">
+          <div class="ig"><label>平台顯示金額</label><input type="number" id="ed-d-${r.id}" value="${r.display}" min="0" inputmode="numeric"></div>
+          <div class="ig"><label>實際收到金額</label><input type="number" id="ed-a-${r.id}" value="${r.actual}" min="0" inputmode="numeric"></div>
+        </div>
+        <div class="edit-pay">
+          <div class="pay-btn ${r.pay==='付現'?'active-cash':''}" id="ep-cash-${r.id}" onclick="setEditPay(${r.id},'付現')">💵 付現</div>
+          <div class="pay-btn ${r.pay==='刷卡'?'active-card':''}" id="ep-card-${r.id}" onclick="setEditPay(${r.id},'刷卡')">💳 刷卡</div>
+        </div>
+        <button class="save-btn" onclick="saveEdit(${r.id})">✓ 儲存修改</button>
+      </div>`;
+    list.appendChild(el);
+  });
+}
+
+function toggleEdit(id) {
+  const el = document.getElementById('edit-' + id);
+  if (el) {
+    el.classList.toggle('open');
+    const r = records.find(x => x.id===id);
+    if (r) r._editPay = r.pay;
+  }
+}
+
+function setEditPay(id, pay) {
+  const r = records.find(x => x.id===id); if (!r) return;
+  r._editPay = pay;
+  document.getElementById('ep-cash-'+id).className = 'pay-btn' + (pay==='付現'?' active-cash':'');
+  document.getElementById('ep-card-'+id).className = 'pay-btn' + (pay==='刷卡'?' active-card':'');
+}
+
+function saveEdit(id) {
+  const r = records.find(x => x.id===id); if (!r) return;
+  r.display = parseFloat(document.getElementById('ed-d-'+id).value) || 0;
+  r.actual = parseFloat(document.getElementById('ed-a-'+id).value) || 0;
+  if (r._editPay) r.pay = r._editPay;
+  document.getElementById('edit-'+id).classList.remove('open');
+  saveRecords();
+  updateAddSummary(); renderHistory(); renderCalendar();
+  showToast('✅ 已儲存修改');
+}
+
+function deleteRecord(id) {
+  if (!confirm('確定要刪除這筆紀錄？')) return;
+  records = records.filter(r => r.id !== id);
+  saveRecords();
+  updateAddSummary(); renderHistory(); renderCalendar();
+  showToast('已刪除');
+}
+
+function addRecord() {
+  const d = parseFloat(document.getElementById('inDisplay').value) || 0;
+  const a = parseFloat(document.getElementById('inActual').value) || 0;
+  if (d === 0 && a === 0) { showToast('請輸入金額'); return; }
+  const now = new Date();
+  records.push({
+    id: nextId++,
+    platform: selPlatform,
+    pay: selPay,
+    display: d,
+    actual: a,
+    time: String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0'),
+    dateKey: todayKey()
+  });
+  saveRecords();
+  document.getElementById('inDisplay').value = '';
+  document.getElementById('inActual').value = '';
+  document.getElementById('diffPreview').textContent = '-';
+  document.getElementById('diffPreview').style.color = '#8e8e93';
+  updateAddSummary();
+  showToast('✅ 已新增');
+}
+
+document.getElementById('platformBtns').addEventListener('click', e => {
+  const pb = e.target.closest('.pb'); if (!pb) return;
+  document.querySelectorAll('.pb').forEach(b => b.classList.remove('active'));
+  pb.classList.add('active');
+  selPlatform = pb.dataset.p;
+});
+
+document.getElementById('payBtns').addEventListener('click', e => {
+  const pb = e.target.closest('.pay-btn'); if (!pb) return;
+  selPay = pb.dataset.pay;
+  const btns = document.querySelectorAll('#payBtns .pay-btn');
+  btns[0].className = 'pay-btn' + (selPay==='付現'?' active-cash':'');
+  btns[1].className = 'pay-btn' + (selPay==='刷卡'?' active-card':'');
+});
+
+function updateDiff() {
+  const d = parseFloat(document.getElementById('inDisplay').value) || 0;
+  const a = parseFloat(document.getElementById('inActual').value) || 0;
+  const el = document.getElementById('diffPreview');
+  if (d===0 && a===0) { el.textContent='-'; el.style.color='#8e8e93'; return; }
+  const diff = a - d;
+  el.textContent = (diff<=0?'-$':'+$') + Math.abs(diff).toLocaleString();
+  el.style.color = diff < 0 ? '#ff3b30' : '#34c759';
+}
+document.getElementById('inDisplay').addEventListener('input', updateDiff);
+document.getElementById('inActual').addEventListener('input', updateDiff);
+
+function renderCalendar() {
+  const g = document.getElementById('calGrid'); g.innerHTML = '';
+  document.getElementById('calMonthLabel').textContent = viewYear + '年' + (viewMonth+1) + '月';
+  ['日','一','二','三','四','五','六'].forEach(d => {
+    const el = document.createElement('div'); el.className='cal-hd'; el.textContent=d; g.appendChild(el);
+  });
+  const today = new Date(); today.setHours(0,0,0,0);
+  const first = new Date(viewYear, viewMonth, 1).getDay();
+  const last = new Date(viewYear, viewMonth+1, 0).getDate();
+  const prevLast = new Date(viewYear, viewMonth, 0).getDate();
+  for (let i=0; i<first; i++) {
+    const el = document.createElement('div'); el.className='cal-day other';
+    el.textContent = prevLast-first+i+1; g.appendChild(el);
+  }
+  for (let d=1; d<=last; d++) {
+    const el = document.createElement('div'); el.className='cal-day'; el.textContent=d;
+    const thisDate = new Date(viewYear, viewMonth, d);
+    if (thisDate.getTime()===today.getTime()) el.classList.add('today');
+    if (thisDate.getTime()===selDate.getTime()) el.classList.add('selected');
+    const key = viewYear + '-' + (viewMonth+1) + '-' + d;
+    if (records.some(r => r.dateKey===key)) el.classList.add('has-data');
+    el.onclick = (()=>{ const dt=new Date(viewYear,viewMonth,d); return ()=>{ selDate=dt; renderCalendar(); renderHistory(); }; })();
+    g.appendChild(el);
+  }
+}
+
+function prevMonth() { viewMonth--; if(viewMonth<0){viewMonth=11;viewYear--;} renderCalendar(); }
+function nextMonth() { viewMonth++; if(viewMonth>11){viewMonth=0;viewYear++;} renderCalendar(); }
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js').catch(()=>{});
+}
+
+updateAddSummary();
+</script>
+</body>
+</html>
